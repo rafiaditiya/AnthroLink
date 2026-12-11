@@ -59,5 +59,12 @@
 - Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
 - Keterbatasan: `ACTIVE_DEMO_USER_ID` masih tetap `'U001'` sehingga konfirmasi pihak lawan secara interaktif di browser menunggu Switch User penuh pada Phase 8; pengujian browser interaktif masih tertunda.
 
+## Phase 7 — WhatsApp Integration (Selesai)
+- Membuat `src/utils/whatsapp.ts` untuk `buildWhatsAppPrefillMessage`, `buildWhatsAppUrl` (`https://wa.me/{number}?text=...` tanpa tanda `+`), dan `getMatchWhatsAppAccess` (kontrol akses terpusat).
+- Memperbarui `src/pages/MatchDetailPage.tsx` untuk mengganti placeholder WhatsApp dengan tombol kontekstual yang aktif hanya saat status `Confirmed` atau `Handover` bagi pihak terkait dengan nomor valid, serta menampilkan alasan yang jelas saat disabled.
+- Menjalankan 15 skenario unit test WhatsApp & privasi via `tsc` + `node:assert`: seluruh skenario lolos (`ALL_15_PHASE7_WHATSAPP_TESTS_PASSED`).
+- Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
+- Keterbatasan: `ItemRequest` tidak menyimpan nomor WhatsApp Recipient, sehingga tombol WhatsApp dari sisi Donor ke Recipient tetap disabled dengan penjelasan yang jelas; pengujian browser interaktif masih tertunda.
+
 ## Phase Berikutnya
-- **Phase 7 — WhatsApp Integration** (menunggu persetujuan).
+- **Phase 8 — Persistence (Context API, useReducer, LocalStorage, Switch User, Reset Demo)** (menunggu persetujuan).

@@ -57,3 +57,9 @@
 - **Mutual Completion pada `Handover`**: Match tidak boleh langsung melompat ke `Completed`. Status harus melewati `Confirmed` → `Handover`, dan baru berubah menjadi `Completed` setelah `completedByRecipient` dan `completedByDonor` keduanya bernilai `true`.
 - **Terminal States & Pelepasan Kuantitas**: Status `Completed`, `Rejected`, dan `Cancelled` bersifat final. Status `Rejected` dan `Cancelled` otomatis melepaskan kuantitas yang sebelumnya ditahan.
 - **Derivasi Status Listing**: Status `Open` / `Partial` / `Fulfilled` pada Request dan Offer diturunkan langsung dari array `Match` melalui `deriveRequestStatus` dan `deriveOfferStatus` agar tetap sinkron dengan *single source of truth*.
+
+## 13. WhatsApp Click-to-Chat & Aturan Privasi (Phase 7)
+- **Normalisasi & Format URL**: Menggunakan ulang `normalizeWhatsAppNumber()` dan `isValidIndonesianWhatsApp()` dari `src/utils/validation.ts` untuk mengubah `08...` / `+62...` menjadi `628...` tanpa tanda `+` atau karakter pemisah, lalu membentuk `https://wa.me/{number}?text={encodeURIComponent(message)}`.
+- **Kontrol Akses Terpusat**: `getMatchWhatsAppAccess()` di `src/utils/whatsapp.ts` hanya mengizinkan akses ketika status Match adalah `Confirmed` atau `Handover`, pengguna aktif adalah peserta Match (`recipientId` / `donorId`), dan nomor tujuan tersedia serta valid.
+- **Privasi Nomor Telepon**: Nomor WhatsApp tidak pernah dirender di UI publik (Home, Explore, Recommendation Card, Activity) dan tidak disertakan dalam `PublicExploreItem`. Di `MatchDetailPage`, tombol hanya membuka tab baru saat diklik tanpa menampilkan nomor mentah di layar.
+- **Ketiadaan Nomor pada `ItemRequest`**: Karena `ItemRequest` tidak menyimpan nomor WhatsApp, akses WhatsApp dari Donor ke Recipient secara sadar dinonaktifkan dengan pesan penjelasan tanpa mengarang nomor palsu.

@@ -14,6 +14,7 @@ import {
   type MatchAction,
   type TransitionMatchResult,
 } from '../utils/matchLifecycle';
+import { getMatchWhatsAppAccess } from '../utils/whatsapp';
 
 interface MatchDetailPageProps {
   activeUserId: string;
@@ -77,8 +78,21 @@ export function MatchDetailPage({
 
   const request = requests.find((r) => r.id === match.requestId);
   const offer = offers.find((o) => o.id === match.offerId);
+  const itemName = request?.itemName ?? offer?.itemName ?? 'Barang Komunitas';
   const allowedActions = getAllowedMatchActions(match, activeUserId);
-  const canContactWhatsApp = match.status === 'Confirmed' || match.status === 'Handover';
+  const waAccess = getMatchWhatsAppAccess({
+    match,
+    offer,
+    itemName,
+    actorUserId: activeUserId,
+  });
+
+  const handleOpenWhatsApp = () => {
+    if (!waAccess.canAccess || !waAccess.url) {
+      return;
+    }
+    window.open(waAccess.url, '_blank', 'noopener,noreferrer');
+  };
 
   const handleAction = (action: MatchAction) => {
     setFeedbackError(null);
@@ -170,21 +184,36 @@ export function MatchDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <p className="text-xs text-muted">
+          <div className="space-y-1 text-xs text-muted">
             {match.status === 'Awaiting Confirmation' &&
-              match.initiatedBy === activeUserId &&
-              'Menunggu persetujuan pihak lain. Anda dapat membatalkan jika diperlukan.'}
-            {match.status === 'Completed' && 'Serah terima telah selesai dikonfirmasi kedua pihak.'}
-            {(match.status === 'Rejected' || match.status === 'Cancelled') &&
-              'Match dihentikan dan kuantitas telah dilepaskan.'}
-          </p>
+              match.initiatedBy === activeUserId && (
+                <p>Menunggu persetujuan pihak lain. Anda dapat membatalkan jika diperlukan.</p>
+              )}
+            {match.status === 'Completed' && (
+              <p>Serah terima telah selesai dikonfirmasi kedua pihak.</p>
+            )}
+            {(match.status === 'Rejected' || match.status === 'Cancelled') && (
+              <p>Match dihentikan dan kuantitas telah dilepaskan.</p>
+            )}
+            {!waAccess.canAccess && waAccess.reason && <p>{waAccess.reason}</p>}
+            {waAccess.canAccess && (
+              <p>
+                Koordinasi dilakukan melalui WhatsApp di tab baru. Perubahan status tetap
+                dilakukan di AnthroLink.
+              </p>
+            )}
+          </div>
 
           <div className="flex flex-wrap gap-2">
-            {canContactWhatsApp && (
-              <Button variant="gold" size="sm" disabled>
-                <MessageCircle className="h-4 w-4" /> WhatsApp (Phase 7)
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="gold"
+              size="sm"
+              disabled={!waAccess.canAccess}
+              onClick={handleOpenWhatsApp}
+            >
+              <MessageCircle className="h-4 w-4" /> Hubungi via WhatsApp
+            </Button>
             {allowedActions.map((action) => {
               const cfg = ACTION_CONFIG[action];
               return (
