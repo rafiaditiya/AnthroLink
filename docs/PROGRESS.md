@@ -75,5 +75,12 @@
 - Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
 - Keterbatasan: Pengujian interaktif langsung di browser (verifikasi refresh halaman dan alur multi-user end-to-end di DOM) masih tertunda hingga Phase 9.
 
+### Phase 8.1 — Usability & Matching Refinement (Penyempurnaan Phase 8, Selesai)
+- Memperbaiki *interactive cursor & visual feedback* (`cursor-pointer`, `disabled:cursor-not-allowed`, `active:scale-[0.99]`, `focus-visible:ring-2`) pada `Button.tsx`, `Select.tsx`, `ProfilePage.tsx`, `ExplorePage.tsx`, dan `CreatePage.tsx`.
+- Mengimplementasikan fitur **Edit Request & Offer** (`src/utils/listingEdit.ts`, `UPDATE_REQUEST` / `UPDATE_OFFER` di `appReducer.ts`, `ItemCard.tsx`, `CreatePage.tsx`, `ExplorePage.tsx`) dengan validasi kepemilikan, penolakan status `Fulfilled`, batas minimal kuantitas *reserved + completed*, serta perlindungan nama/kategori saat masih ada Match aktif.
+- Meningkatkan **Fuzzy Item-Name Matching** (`damerauLevenshtein` + normalisasi satuan seperti `256GB` ↔ `256 GB` + penjagaan akronim pendek dan penolakan substring) di `src/utils/matching.ts`.
+- Mengimplementasikan **Quick Condition Adjustment Per Match** (`Lower-Condition Alternative`, persetujuan eksplisit khusus pemilik Request, pencatatan `acceptedConditionOverride`, `requestedMinimumCondition`, `offeredCondition` pada `Match`, tanpa mengubah syarat Request asli).
+- Menjalankan seluruh unit test Phase 8.1 (`ALL_PHASE8_1_TESTS_PASSED`), `npm.cmd run lint` (0 warnings, 0 errors), dan `npm.cmd run build` (berhasil).
+
 ## Phase Berikutnya
 - **Phase 9 — Testing and Refinement** (menunggu persetujuan).

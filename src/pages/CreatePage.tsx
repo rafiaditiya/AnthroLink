@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, Gift, HandHeart } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { SectionHeader } from '../components/shared/SectionHeader';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -64,42 +64,104 @@ function generateId(prefix: 'REQ' | 'OFF'): string {
 }
 
 export function CreatePage() {
-  const { activeUserId, addRequest: onAddRequest, addOffer: onAddOffer } = useApp();
+  const {
+    activeUserId,
+    requests,
+    offers,
+    addRequest,
+    updateRequest,
+    addOffer,
+    updateOffer,
+  } = useApp();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialParam = searchParams.get('mode');
+  const editId = searchParams.get('edit');
+
+  const editingRequest =
+    editId && initialParam === 'request'
+      ? requests.find((r) => r.id === editId)
+      : undefined;
+  const editingOffer =
+    editId && initialParam === 'offer'
+      ? offers.find((o) => o.id === editId)
+      : undefined;
+  const isEditMode = Boolean(editId);
+
   const [selectedMode, setSelectedMode] = useState<CreateMode | null>(
     initialParam === 'request' || initialParam === 'offer' ? initialParam : null,
   );
 
-  const [requestForm, setRequestForm] = useState<RequestFormInput>(INITIAL_REQUEST_FORM);
+  const [requestForm, setRequestForm] = useState<RequestFormInput>(() =>
+    editingRequest && editingRequest.userId === activeUserId
+      ? {
+          itemName: editingRequest.itemName,
+          category: editingRequest.category,
+          quantity: String(editingRequest.quantity),
+          conditionRequired: editingRequest.conditionRequired,
+          description: editingRequest.description,
+          region: editingRequest.region,
+        }
+      : INITIAL_REQUEST_FORM,
+  );
   const [requestErrors, setRequestErrors] = useState<FormFieldErrors<RequestFormInput>>({});
 
-  const [offerForm, setOfferForm] = useState<OfferFormInput>(INITIAL_OFFER_FORM);
+  const [offerForm, setOfferForm] = useState<OfferFormInput>(() =>
+    editingOffer && editingOffer.userId === activeUserId
+      ? {
+          itemName: editingOffer.itemName,
+          category: editingOffer.category,
+          quantity: String(editingOffer.quantity),
+          condition: editingOffer.condition,
+          description: editingOffer.description,
+          region: editingOffer.region,
+          whatsappNumber: editingOffer.whatsappNumber,
+        }
+      : INITIAL_OFFER_FORM,
+  );
   const [offerErrors, setOfferErrors] = useState<FormFieldErrors<OfferFormInput>>({});
 
+  const [editGlobalErrors, setEditGlobalErrors] = useState<string[]>([]);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleSelectMode = (mode: CreateMode) => {
     setSelectedMode(mode);
     setSearchParams({ mode });
     setSuccessMessage(null);
+    setEditGlobalErrors([]);
   };
 
   const handleBackToChoice = () => {
+    if (isEditMode) {
+      navigate('/explore');
+      return;
+    }
     setSelectedMode(null);
     setSearchParams({});
     setSuccessMessage(null);
     setRequestErrors({});
     setOfferErrors({});
+    setEditGlobalErrors([]);
   };
 
   const handleRequestSubmit = (e: FormEvent) => {
     e.preventDefault();
     setSuccessMessage(null);
+    setEditGlobalErrors([]);
     const errors = validateRequestForm(requestForm);
     setRequestErrors(errors);
 
     if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    if (isEditMode && editingRequest) {
+      const editRes = updateRequest(editingRequest.id, requestForm);
+      if (!editRes.ok) {
+        setEditGlobalErrors(editRes.errors);
+        return;
+      }
+      setSuccessMessage(`Perubahan Request "${editRes.updated.itemName}" berhasil disimpan.`);
       return;
     }
 
@@ -118,7 +180,7 @@ export function CreatePage() {
       updatedAt: now,
     };
 
-    onAddRequest(newRequest);
+    addRequest(newRequest);
     setRequestForm(INITIAL_REQUEST_FORM);
     setRequestErrors({});
     setSuccessMessage(`Request "${newRequest.itemName}" berhasil dibuat dan tampil di Explore.`);
@@ -127,10 +189,21 @@ export function CreatePage() {
   const handleOfferSubmit = (e: FormEvent) => {
     e.preventDefault();
     setSuccessMessage(null);
+    setEditGlobalErrors([]);
     const errors = validateOfferForm(offerForm);
     setOfferErrors(errors);
 
     if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    if (isEditMode && editingOffer) {
+      const editRes = updateOffer(editingOffer.id, offerForm);
+      if (!editRes.ok) {
+        setEditGlobalErrors(editRes.errors);
+        return;
+      }
+      setSuccessMessage(`Perubahan Offer "${editRes.updated.itemName}" berhasil disimpan.`);
       return;
     }
 
@@ -150,7 +223,7 @@ export function CreatePage() {
       updatedAt: now,
     };
 
-    onAddOffer(newOffer);
+    addOffer(newOffer);
     setOfferForm(INITIAL_OFFER_FORM);
     setOfferErrors({});
     setSuccessMessage(`Offer "${newOffer.itemName}" berhasil dibuat dan tampil di Explore.`);
@@ -159,19 +232,36 @@ export function CreatePage() {
   const activeProhibitedError =
     selectedMode === 'request' ? requestErrors.prohibited : offerErrors.prohibited;
 
+  const unauthorizedEdit =
+    isEditMode &&
+    ((initialParam === 'request' &&
+      (!editingRequest || editingRequest.userId !== activeUserId)) ||
+      (initialParam === 'offer' && (!editingOffer || editingOffer.userId !== activeUserId)));
+
   return (
     <div className="space-y-6">
       <SectionHeader
-        title="Buat Aktivitas Baru"
+        title={isEditMode ? 'Edit Aktivitas' : 'Buat Aktivitas Baru'}
         subtitle="Satu akun dapat meminta maupun memberi barang secara sukarela tanpa transaksi finansial."
       />
 
-      {!selectedMode ? (
+      {unauthorizedEdit ? (
+        <Card className="space-y-3 border-red-300 bg-red-50">
+          <p className="text-sm font-medium text-red-900">
+            Anda tidak memiliki izin untuk mengedit listing ini atau listing tidak ditemukan.
+          </p>
+          <Link to="/explore">
+            <Button variant="outline" size="sm">
+              Kembali ke Explore
+            </Button>
+          </Link>
+        </Card>
+      ) : !selectedMode ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => handleSelectMode('request')}
-            className="rounded-xl border border-border bg-surface p-6 text-left shadow-sm transition-colors hover:border-forest hover:bg-sage/40"
+            className="cursor-pointer rounded-xl border border-border bg-surface p-6 text-left shadow-sm transition-colors hover:border-forest hover:bg-sage/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40"
           >
             <div className="flex items-center gap-3 text-forest">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sage">
@@ -187,7 +277,7 @@ export function CreatePage() {
           <button
             type="button"
             onClick={() => handleSelectMode('offer')}
-            className="rounded-xl border border-border bg-surface p-6 text-left shadow-sm transition-colors hover:border-forest hover:bg-sage/40"
+            className="cursor-pointer rounded-xl border border-border bg-surface p-6 text-left shadow-sm transition-colors hover:border-forest hover:bg-sage/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40"
           >
             <div className="flex items-center gap-3 text-forest">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gold/40">
@@ -205,9 +295,10 @@ export function CreatePage() {
           <button
             type="button"
             onClick={handleBackToChoice}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:underline"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-forest hover:underline"
           >
-            <ArrowLeft className="h-4 w-4" /> Kembali ke pilihan Request / Give
+            <ArrowLeft className="h-4 w-4" />{' '}
+            {isEditMode ? 'Batal & kembali ke Explore' : 'Kembali ke pilihan Request / Give'}
           </button>
 
           {successMessage && (
@@ -227,20 +318,27 @@ export function CreatePage() {
             </div>
           )}
 
-          {activeProhibitedError && (
+          {(activeProhibitedError || editGlobalErrors.length > 0) && (
             <div
               role="alert"
               className="flex items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900"
             >
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
-              <span>{activeProhibitedError}</span>
+              <div className="space-y-1">
+                {activeProhibitedError && <p>{activeProhibitedError}</p>}
+                {editGlobalErrors.map((err) => (
+                  <p key={err}>{err}</p>
+                ))}
+              </div>
             </div>
           )}
 
           <Card>
             {selectedMode === 'request' ? (
               <form onSubmit={handleRequestSubmit} noValidate className="space-y-4">
-                <h2 className="text-lg font-semibold text-forest">Form Request Barang</h2>
+                <h2 className="text-lg font-semibold text-forest">
+                  {isEditMode ? 'Edit Request Barang' : 'Form Request Barang'}
+                </h2>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Input
@@ -310,14 +408,21 @@ export function CreatePage() {
                 />
 
                 <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                  {isEditMode && (
+                    <Button type="button" variant="outline" onClick={handleBackToChoice}>
+                      Batal
+                    </Button>
+                  )}
                   <Button type="submit" variant="primary">
-                    Kirim Request
+                    {isEditMode ? 'Simpan Perubahan' : 'Kirim Request'}
                   </Button>
                 </div>
               </form>
             ) : (
               <form onSubmit={handleOfferSubmit} noValidate className="space-y-4">
-                <h2 className="text-lg font-semibold text-forest">Form Offer Barang</h2>
+                <h2 className="text-lg font-semibold text-forest">
+                  {isEditMode ? 'Edit Offer Barang' : 'Form Offer Barang'}
+                </h2>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Input
@@ -400,9 +505,16 @@ export function CreatePage() {
                   <p className="text-xs text-muted">
                     Nomor WhatsApp bersifat privat dan tidak akan ditampilkan di Explore.
                   </p>
-                  <Button type="submit" variant="gold">
-                    Kirim Offer
-                  </Button>
+                  <div className="flex gap-2">
+                    {isEditMode && (
+                      <Button type="button" variant="outline" onClick={handleBackToChoice}>
+                        Batal
+                      </Button>
+                    )}
+                    <Button type="submit" variant="gold">
+                      {isEditMode ? 'Simpan Perubahan' : 'Kirim Offer'}
+                    </Button>
+                  </div>
                 </div>
               </form>
             )}

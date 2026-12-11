@@ -43,6 +43,8 @@ export interface MatchRecommendation {
   offer: ItemOffer;
   matchLabel: MatchLabel;
   sameRegion: boolean;
+  requiresConditionOverride: boolean;
+  isFuzzyMatch: boolean;
   availableOfferQuantity: number;
   remainingRequestQuantity: number;
   maxAllocatableQuantity: number;
@@ -54,6 +56,8 @@ export interface ManualMatchValidationInput {
   offer: ItemOffer | undefined;
   requestedQuantity: number;
   matches: Match[];
+  allowConditionOverride?: boolean;
+  actorUserId?: string;
 }
 
 export interface ManualMatchValidationResult {
@@ -63,12 +67,14 @@ export interface ManualMatchValidationResult {
   matchLabel: MatchLabel | null;
   availableOfferAfter: number;
   remainingRequestAfter: number;
+  conditionOverrideApplied: boolean;
 }
 
 export function normalizeItemName(name: string): string {
   return name
     .toLowerCase()
     .replace(/[&()\-_,./]/g, ' ')
+    .replace(/(\d)\s+(gb|tb|mb|kg|gr|ml|l|cm|mm)\b/g, '$1$2')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -107,16 +113,67 @@ function hasContiguousTokenSequence(haystack: string[], needle: string[]): boole
   return false;
 }
 
-export function areItemsCompatible(requestItemName: string, offerItemName: string): boolean {
+/**
+ * Menghitung Optimal String Alignment (Damerau-Levenshtein) distance
+ * untuk menoleransi typo 1 karakter maupun pertukaran 2 huruf bersebelahan (mis. Laptop <-> Lapotp).
+ */
+export function damerauLevenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array<number>(n + 1).fill(0));
+
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = val;
+    }
+  }
+
+  return dp[m][n];
+}
+
+function areTokensFuzzySimilar(tokenA: string, tokenB: string): boolean {
+  if (tokenA === tokenB) {
+    return true;
+  }
+  const maxLen = Math.max(tokenA.length, tokenB.length);
+  const minLen = Math.min(tokenA.length, tokenB.length);
+
+  // Singkatan/kata pendek (<= 4 huruf, mis. SSD <-> SED): wajib panjang >= 3, huruf awal sama, dan jarak = 1
+  if (maxLen <= 4) {
+    return minLen >= 3 && tokenA[0] === tokenB[0] && damerauLevenshtein(tokenA, tokenB) === 1;
+  }
+
+  // Kata lebih panjang (>= 5 huruf, mis. Laptop <-> Lapotp, Tulis <-> Tulsi): jarak maks 1
+  // Memastikan "tulis" (5) vs "tulisan" (7, jarak 2) tetap ditolak.
+  return damerauLevenshtein(tokenA, tokenB) === 1;
+}
+
+export interface ItemCompatibilityResult {
+  compatible: boolean;
+  isFuzzy: boolean;
+}
+
+export function evaluateItemCompatibility(
+  requestItemName: string,
+  offerItemName: string,
+): ItemCompatibilityResult {
   const normReq = normalizeItemName(requestItemName);
   const normOff = normalizeItemName(offerItemName);
 
   if (!normReq || !normOff) {
-    return false;
+    return { compatible: false, isFuzzy: false };
   }
 
   if (normReq === normOff) {
-    return true;
+    return { compatible: true, isFuzzy: false };
   }
 
   const reqTokens = tokenize(normReq);
@@ -132,19 +189,45 @@ export function areItemsCompatible(requestItemName: string, offerItemName: strin
       return normOff === term || hasContiguousTokenSequence(offTokens, termTokens);
     });
     if (reqInGroup && offInGroup) {
-      return true;
+      return { compatible: true, isFuzzy: false };
     }
   }
 
-  // Izinkan kecocokan hanya jika seluruh frasa (minimal 2 kata) muncul sebagai urutan token utuh
+  // Pencocokan frasa utuh (minimal 2 kata) pada batas token
   if (reqTokens.length >= 2 && hasContiguousTokenSequence(offTokens, reqTokens)) {
-    return true;
+    return { compatible: true, isFuzzy: false };
   }
   if (offTokens.length >= 2 && hasContiguousTokenSequence(reqTokens, offTokens)) {
-    return true;
+    return { compatible: true, isFuzzy: false };
   }
 
-  return false;
+  // Fuzzy matching terkontrol untuk jumlah token yang sama
+  if (reqTokens.length === offTokens.length) {
+    let fuzzyCount = 0;
+    let allTokensClose = true;
+
+    for (let i = 0; i < reqTokens.length; i += 1) {
+      if (reqTokens[i] === offTokens[i]) {
+        continue;
+      }
+      if (areTokensFuzzySimilar(reqTokens[i], offTokens[i])) {
+        fuzzyCount += 1;
+      } else {
+        allTokensClose = false;
+        break;
+      }
+    }
+
+    if (allTokensClose && fuzzyCount > 0 && fuzzyCount <= 1) {
+      return { compatible: true, isFuzzy: true };
+    }
+  }
+
+  return { compatible: false, isFuzzy: false };
+}
+
+export function areItemsCompatible(requestItemName: string, offerItemName: string): boolean {
+  return evaluateItemCompatibility(requestItemName, offerItemName).compatible;
 }
 
 export function getOfferQuantityBreakdown(
@@ -221,15 +304,20 @@ export function getMaxAllocatableQuantity(
 
 /**
  * Prioritas label deterministik:
- * 1. Wilayah sama & stok mencukupi seluruh sisa kebutuhan -> High Match
- * 2. Wilayah sama & stok hanya memenuhi sebagian sisa kebutuhan -> Partial Match
- * 3. Wilayah berbeda namun seluruh syarat utama terpenuhi -> Alternative Match
+ * 1. Kondisi di bawah syarat minimum -> Lower-Condition Alternative
+ * 2. Wilayah sama & stok mencukupi seluruh sisa kebutuhan -> High Match
+ * 3. Wilayah sama & stok hanya memenuhi sebagian sisa kebutuhan -> Partial Match
+ * 4. Wilayah berbeda namun seluruh syarat utama terpenuhi -> Alternative Match
  */
 export function determineMatchLabel(
   sameRegion: boolean,
   availableOfferQuantity: number,
   remainingRequestQuantity: number,
+  conditionSufficient = true,
 ): MatchLabel {
+  if (!conditionSufficient) {
+    return 'Lower-Condition Alternative';
+  }
   if (sameRegion && availableOfferQuantity >= remainingRequestQuantity) {
     return 'High Match';
   }
@@ -243,12 +331,18 @@ const LABEL_PRIORITY: Record<MatchLabel, number> = {
   'High Match': 1,
   'Partial Match': 2,
   'Alternative Match': 3,
+  'Lower-Condition Alternative': 4,
 };
+
+export interface EvaluateMatchOptions {
+  includeLowerCondition?: boolean;
+}
 
 export function evaluateMatchPair(
   request: ItemRequest,
   offer: ItemOffer,
   matches: Match[],
+  options: EvaluateMatchOptions = {},
 ): MatchRecommendation | null {
   if (request.status === 'Fulfilled' || offer.status === 'Fulfilled') {
     return null;
@@ -259,10 +353,14 @@ export function evaluateMatchPair(
   if (request.category !== offer.category) {
     return null;
   }
-  if (!areItemsCompatible(request.itemName, offer.itemName)) {
+
+  const itemCompat = evaluateItemCompatibility(request.itemName, offer.itemName);
+  if (!itemCompat.compatible) {
     return null;
   }
-  if (!isConditionCompatible(offer.condition, request.conditionRequired)) {
+
+  const conditionSufficient = isConditionCompatible(offer.condition, request.conditionRequired);
+  if (!conditionSufficient && !options.includeLowerCondition) {
     return null;
   }
 
@@ -281,21 +379,29 @@ export function evaluateMatchPair(
     sameRegion,
     availableOfferQuantity,
     remainingRequestQuantity,
+    conditionSufficient,
   );
 
   const regionText = sameRegion
     ? `Wilayah sama (${request.region})`
     : `Wilayah berbeda (${request.region} ↔ ${offer.region})`;
 
+  const fuzzyNote = itemCompat.isFuzzy ? ' • Kemiripan nama barang (perlu tinjauan)' : '';
+  const conditionText = conditionSufficient
+    ? `Kondisi ${offer.condition} memenuhi syarat ${request.conditionRequired}`
+    : `Kondisi ditawarkan (${offer.condition}) di bawah syarat minimum (${request.conditionRequired})`;
+
   return {
     request,
     offer,
     matchLabel,
     sameRegion,
+    requiresConditionOverride: !conditionSufficient,
+    isFuzzyMatch: itemCompat.isFuzzy,
     availableOfferQuantity,
     remainingRequestQuantity,
     maxAllocatableQuantity,
-    reasonSummary: `${regionText} • Kondisi ${offer.condition} memenuhi syarat ${request.conditionRequired} • Maks. alokasi ${maxAllocatableQuantity} unit.`,
+    reasonSummary: `${regionText} • ${conditionText}${fuzzyNote} • Maks. alokasi ${maxAllocatableQuantity} unit.`,
   };
 }
 
@@ -303,10 +409,11 @@ export function findPotentialMatchesForRequest(
   request: ItemRequest,
   offers: ItemOffer[],
   matches: Match[],
+  options: EvaluateMatchOptions = {},
 ): MatchRecommendation[] {
   const results: MatchRecommendation[] = [];
   for (const offer of offers) {
-    const rec = evaluateMatchPair(request, offer, matches);
+    const rec = evaluateMatchPair(request, offer, matches, options);
     if (rec) {
       results.push(rec);
     }
@@ -322,10 +429,11 @@ export function findPotentialMatchesForOffer(
   offer: ItemOffer,
   requests: ItemRequest[],
   matches: Match[],
+  options: EvaluateMatchOptions = {},
 ): MatchRecommendation[] {
   const results: MatchRecommendation[] = [];
   for (const request of requests) {
-    const rec = evaluateMatchPair(request, offer, matches);
+    const rec = evaluateMatchPair(request, offer, matches, options);
     if (rec) {
       results.push(rec);
     }
@@ -341,11 +449,12 @@ export function findAllPotentialMatches(
   requests: ItemRequest[],
   offers: ItemOffer[],
   matches: Match[],
+  options: EvaluateMatchOptions = {},
 ): MatchRecommendation[] {
   const results: MatchRecommendation[] = [];
   for (const request of requests) {
     for (const offer of offers) {
-      const rec = evaluateMatchPair(request, offer, matches);
+      const rec = evaluateMatchPair(request, offer, matches, options);
       if (rec) {
         results.push(rec);
       }
@@ -363,6 +472,8 @@ export function validateManualMatch({
   offer,
   requestedQuantity,
   matches,
+  allowConditionOverride = false,
+  actorUserId,
 }: ManualMatchValidationInput): ManualMatchValidationResult {
   const errors: string[] = [];
 
@@ -374,6 +485,7 @@ export function validateManualMatch({
       matchLabel: null,
       availableOfferAfter: 0,
       remainingRequestAfter: 0,
+      conditionOverrideApplied: false,
     };
   }
 
@@ -392,10 +504,22 @@ export function validateManualMatch({
   if (!areItemsCompatible(request.itemName, offer.itemName)) {
     errors.push('Nama atau jenis barang Request dan Offer tidak kompatibel.');
   }
-  if (!isConditionCompatible(offer.condition, request.conditionRequired)) {
-    errors.push(
-      `Kondisi barang (${offer.condition}) belum memenuhi kondisi minimum (${request.conditionRequired}).`,
-    );
+
+  const conditionSufficient = isConditionCompatible(offer.condition, request.conditionRequired);
+  let conditionOverrideApplied = false;
+
+  if (!conditionSufficient) {
+    if (!allowConditionOverride) {
+      errors.push(
+        `Kondisi barang (${offer.condition}) belum memenuhi kondisi minimum (${request.conditionRequired}).`,
+      );
+    } else if (actorUserId !== request.userId) {
+      errors.push(
+        'Hanya pemilik Request yang dapat menyetujui kondisi barang di bawah syarat minimum.',
+      );
+    } else {
+      conditionOverrideApplied = true;
+    }
   }
 
   const availableOfferQuantity =
@@ -423,7 +547,12 @@ export function validateManualMatch({
   const isValid = errors.length === 0;
   const sameRegion = normalizeRegion(request.region) === normalizeRegion(offer.region);
   const matchLabel = isValid
-    ? determineMatchLabel(sameRegion, availableOfferQuantity, remainingRequestQuantity)
+    ? determineMatchLabel(
+        sameRegion,
+        availableOfferQuantity,
+        remainingRequestQuantity,
+        conditionSufficient,
+      )
     : null;
 
   return {
@@ -437,5 +566,6 @@ export function validateManualMatch({
     remainingRequestAfter: isValid
       ? remainingRequestQuantity - requestedQuantity
       : remainingRequestQuantity,
+    conditionOverrideApplied: isValid && conditionOverrideApplied,
   };
 }

@@ -24,7 +24,7 @@ export function Select({ label, id, options, error, className = '', ...props }: 
         id={selectId}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className={`w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20 ${
+        className={`w-full cursor-pointer rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20 disabled:cursor-not-allowed disabled:opacity-50 ${
           error ? 'border-red-600' : 'border-border'
         } ${className}`}
         {...props}

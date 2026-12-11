@@ -150,7 +150,7 @@ export function ProfilePage() {
                 key={user.id}
                 type="button"
                 onClick={() => handleSwitchUser(user.id)}
-                className={`rounded-xl border p-4 text-left transition-colors ${
+                className={`cursor-pointer rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40 ${
                   isSelected
                     ? 'border-forest bg-sage/60'
                     : 'border-border bg-surface hover:bg-cream'

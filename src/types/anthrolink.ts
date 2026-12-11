@@ -24,7 +24,11 @@ export type MatchStatus =
   | 'Rejected'
   | 'Cancelled';
 
-export type MatchLabel = 'High Match' | 'Partial Match' | 'Alternative Match';
+export type MatchLabel =
+  | 'High Match'
+  | 'Partial Match'
+  | 'Alternative Match'
+  | 'Lower-Condition Alternative';
 
 export interface Match {
   id: string;
@@ -38,6 +42,9 @@ export interface Match {
   matchLabel: MatchLabel;
   completedByRecipient: boolean;
   completedByDonor: boolean;
+  acceptedConditionOverride?: boolean;
+  requestedMinimumCondition?: ItemCondition;
+  offeredCondition?: ItemCondition;
   createdAt: string;
   updatedAt: string;
 }

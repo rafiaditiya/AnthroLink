@@ -37,7 +37,10 @@ export function ExplorePage() {
   const [matchErrors, setMatchErrors] = useState<string[]>([]);
 
   const potentialMatches = useMemo(
-    () => findAllPotentialMatches(requests, offers, matches),
+    () =>
+      findAllPotentialMatches(requests, offers, matches, {
+        includeLowerCondition: true,
+      }),
     [requests, offers, matches],
   );
 
@@ -121,8 +124,9 @@ export function ExplorePage() {
     requestId: string,
     offerId: string,
     quantity: number,
+    allowConditionOverride = false,
   ) => {
-    const result = onCreateMatch(requestId, offerId, quantity);
+    const result = onCreateMatch(requestId, offerId, quantity, allowConditionOverride);
     if (!result.ok) {
       setMatchErrors(result.errors);
       return;
@@ -162,7 +166,7 @@ export function ExplorePage() {
             type="button"
             aria-label="Tutup pesan error"
             onClick={() => setMatchErrors([])}
-            className="text-red-700 hover:text-red-900"
+            className="cursor-pointer text-red-700 hover:text-red-900"
           >
             <X className="h-4 w-4" />
           </button>
@@ -186,7 +190,7 @@ export function ExplorePage() {
               type="button"
               aria-label="Tutup panel Match Manual"
               onClick={() => setManualTarget(null)}
-              className="rounded-lg p-1 text-muted hover:bg-surface hover:text-ink"
+              className="cursor-pointer rounded-lg p-1 text-muted hover:bg-surface hover:text-ink"
             >
               <X className="h-5 w-5" />
             </button>
@@ -333,11 +337,17 @@ export function ExplorePage() {
           {filteredListings.map((item) => {
             const isOwn = item.userId === activeUserId;
             const canMatch = !isOwn && item.status !== 'Fulfilled' && item.remainingQuantity > 0;
+            const canEdit = isOwn && item.status !== 'Fulfilled';
 
             return (
               <ItemCard
                 key={item.id}
                 item={item}
+                onEdit={
+                  canEdit
+                    ? () => navigate(`/create?mode=${item.type}&edit=${item.id}`)
+                    : undefined
+                }
                 actionLabel={
                   canMatch ? (item.type === 'request' ? 'Bantu Penuhi' : 'Ajukan Match') : undefined
                 }
@@ -366,8 +376,6 @@ export function ExplorePage() {
                 users.find((u) => u.id === rec.request.userId)?.name ?? 'Warga AnthroLink';
               const donorName =
                 users.find((u) => u.id === rec.offer.userId)?.name ?? 'Warga AnthroLink';
-              const canInitiate =
-                rec.request.userId === activeUserId || rec.offer.userId === activeUserId;
 
               return (
                 <MatchRecommendationCard
@@ -375,9 +383,14 @@ export function ExplorePage() {
                   recommendation={rec}
                   recipientName={recipientName}
                   donorName={donorName}
-                  canInitiate={canInitiate}
-                  onProposeMatch={(qty) =>
-                    handleProposeFromRecommendation(rec.request.id, rec.offer.id, qty)
+                  activeUserId={activeUserId}
+                  onProposeMatch={(qty, allowOverride) =>
+                    handleProposeFromRecommendation(
+                      rec.request.id,
+                      rec.offer.id,
+                      qty,
+                      allowOverride,
+                    )
                   }
                 />
               );

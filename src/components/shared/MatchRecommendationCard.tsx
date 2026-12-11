@@ -11,6 +11,7 @@ function getLabelVariant(label: MatchLabel) {
     case 'High Match':
       return 'success';
     case 'Partial Match':
+    case 'Lower-Condition Alternative':
       return 'warning';
     case 'Alternative Match':
       return 'info';
@@ -21,21 +22,22 @@ interface MatchRecommendationCardProps {
   recommendation: MatchRecommendation;
   recipientName: string;
   donorName: string;
-  canInitiate?: boolean;
-  onProposeMatch?: (quantity: number) => void;
+  activeUserId: string;
+  onProposeMatch?: (quantity: number, allowConditionOverride: boolean) => void;
 }
 
 export function MatchRecommendationCard({
   recommendation,
   recipientName,
   donorName,
-  canInitiate = false,
+  activeUserId,
   onProposeMatch,
 }: MatchRecommendationCardProps) {
   const {
     request,
     offer,
     matchLabel,
+    requiresConditionOverride,
     availableOfferQuantity,
     remainingRequestQuantity,
     maxAllocatableQuantity,
@@ -43,6 +45,13 @@ export function MatchRecommendationCard({
   } = recommendation;
 
   const [quantity, setQuantity] = useState<number>(maxAllocatableQuantity);
+
+  const isRequestOwner = activeUserId === request.userId;
+  const isParticipant = isRequestOwner || activeUserId === offer.userId;
+  const canSubmit = Boolean(
+    onProposeMatch &&
+      (requiresConditionOverride ? isRequestOwner : isParticipant),
+  );
 
   return (
     <Card className="space-y-3 bg-surface">
@@ -61,7 +70,8 @@ export function MatchRecommendationCard({
           <p className="text-xs font-medium text-muted">Request • {recipientName}</p>
           <p className="mt-0.5 font-semibold text-ink">{request.itemName}</p>
           <p className="mt-1 text-xs text-muted">
-            Sisa kebutuhan: {remainingRequestQuantity} unit • {request.region}
+            Sisa: {remainingRequestQuantity} unit • Syarat: {request.conditionRequired} •{' '}
+            {request.region}
           </p>
         </div>
 
@@ -73,14 +83,14 @@ export function MatchRecommendationCard({
           <p className="text-xs font-medium text-muted">Offer • {donorName}</p>
           <p className="mt-0.5 font-semibold text-ink">{offer.itemName}</p>
           <p className="mt-1 text-xs text-muted">
-            Stok tersedia: {availableOfferQuantity} unit • {offer.region}
+            Tersedia: {availableOfferQuantity} unit • Kondisi: {offer.condition} • {offer.region}
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <p className="text-xs text-muted">{reasonSummary}</p>
-        {canInitiate && onProposeMatch && (
+        {canSubmit && onProposeMatch ? (
           <div className="flex items-center gap-2">
             <label className="sr-only" htmlFor={`qty-${request.id}-${offer.id}`}>
               Jumlah alokasi
@@ -96,14 +106,18 @@ export function MatchRecommendationCard({
             />
             <Button
               type="button"
-              variant="primary"
+              variant={requiresConditionOverride ? 'gold' : 'primary'}
               size="sm"
-              onClick={() => onProposeMatch(quantity)}
+              onClick={() => onProposeMatch(quantity, requiresConditionOverride)}
             >
-              Ajukan Match
+              {requiresConditionOverride ? 'Terima Kondisi Ini' : 'Ajukan Match'}
             </Button>
           </div>
-        )}
+        ) : requiresConditionOverride && isParticipant ? (
+          <span className="text-xs font-medium text-amber-800">
+            Menunggu pemilik Request menyetujui kondisi lebih rendah.
+          </span>
+        ) : null}
       </div>
     </Card>
   );

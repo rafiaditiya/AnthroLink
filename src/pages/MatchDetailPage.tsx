@@ -145,6 +145,14 @@ export function MatchDetailPage() {
 
         <MatchProgress status={match.status} />
 
+        {match.acceptedConditionOverride && (
+          <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-xs text-sky-900">
+            Penyesuaian kondisi disetujui oleh Recipient khusus untuk Match ini (Syarat minimum
+            Request: <strong>{match.requestedMinimumCondition}</strong>, Kondisi ditawarkan:{' '}
+            <strong>{match.offeredCondition}</strong>).
+          </div>
+        )}
+
         {match.status === 'Handover' && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
             Konfirmasi selesai: Recipient ({match.completedByRecipient ? 'Sudah' : 'Belum'}) • Donor

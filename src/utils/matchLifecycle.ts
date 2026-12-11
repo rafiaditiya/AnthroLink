@@ -30,6 +30,7 @@ export interface CreateMatchInput {
   quantity: number;
   actorUserId: string;
   existingMatches: Match[];
+  allowConditionOverride?: boolean;
 }
 
 export type CreateMatchResult =
@@ -51,6 +52,7 @@ export function createMatch({
   quantity,
   actorUserId,
   existingMatches,
+  allowConditionOverride = false,
 }: CreateMatchInput): CreateMatchResult {
   if (!request || !offer) {
     return {
@@ -85,6 +87,8 @@ export function createMatch({
     offer,
     requestedQuantity: quantity,
     matches: existingMatches,
+    allowConditionOverride,
+    actorUserId,
   });
 
   if (!validation.isValid || !validation.matchLabel) {
@@ -107,6 +111,13 @@ export function createMatch({
     matchLabel: validation.matchLabel,
     completedByRecipient: false,
     completedByDonor: false,
+    ...(validation.conditionOverrideApplied
+      ? {
+          acceptedConditionOverride: true,
+          requestedMinimumCondition: request.conditionRequired,
+          offeredCondition: offer.condition,
+        }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };

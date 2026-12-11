@@ -1,4 +1,4 @@
-import { MapPin, Package } from 'lucide-react';
+import { MapPin, Package, Pencil } from 'lucide-react';
 import type { GoodsCategory, ItemCondition, ListingStatus } from '../../types/anthrolink';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -24,9 +24,10 @@ interface ItemCardProps {
   item: PublicExploreItem;
   actionLabel?: string;
   onAction?: () => void;
+  onEdit?: () => void;
 }
 
-export function ItemCard({ item, actionLabel, onAction }: ItemCardProps) {
+export function ItemCard({ item, actionLabel, onAction, onEdit }: ItemCardProps) {
   const isRequest = item.type === 'request';
 
   return (
@@ -67,11 +68,18 @@ export function ItemCard({ item, actionLabel, onAction }: ItemCardProps) {
           Oleh <strong className="font-medium text-ink">{item.userName}</strong> •{' '}
           {item.createdAtLabel}
         </span>
-        {actionLabel && onAction && (
-          <Button variant="secondary" size="sm" onClick={onAction}>
-            {actionLabel}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {onEdit && (
+            <Button variant="outline" size="sm" onClick={onEdit}>
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </Button>
+          )}
+          {actionLabel && onAction && (
+            <Button variant="secondary" size="sm" onClick={onAction}>
+              {actionLabel}
+            </Button>
+          )}
+        </div>
       </div>
     </Card>
   );

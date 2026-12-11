@@ -3,7 +3,9 @@ import { getInitialSeedState, type AppState } from '../utils/storage';
 
 export type AppAction =
   | { type: 'ADD_REQUEST'; payload: ItemRequest }
+  | { type: 'UPDATE_REQUEST'; payload: ItemRequest }
   | { type: 'ADD_OFFER'; payload: ItemOffer }
+  | { type: 'UPDATE_OFFER'; payload: ItemOffer }
   | { type: 'ADD_MATCH'; payload: Match }
   | { type: 'UPDATE_MATCH'; payload: Match }
   | { type: 'SWITCH_USER'; payload: string }
@@ -21,6 +23,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       };
     }
 
+    case 'UPDATE_REQUEST': {
+      return {
+        ...state,
+        requests: state.requests.map((r) =>
+          r.id === action.payload.id && r.userId === action.payload.userId
+            ? action.payload
+            : r,
+        ),
+      };
+    }
+
     case 'ADD_OFFER': {
       if (state.offers.some((o) => o.id === action.payload.id)) {
         return state;
@@ -28,6 +41,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         offers: [action.payload, ...state.offers],
+      };
+    }
+
+    case 'UPDATE_OFFER': {
+      return {
+        ...state,
+        offers: state.offers.map((o) =>
+          o.id === action.payload.id && o.userId === action.payload.userId
+            ? action.payload
+            : o,
+        ),
       };
     }
 

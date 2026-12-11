@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { ItemOffer, ItemRequest, Match, User } from '../types/anthrolink';
+import type { EditResult } from '../utils/listingEdit';
 import type {
   CreateMatchResult,
   MatchAction,
   TransitionMatchResult,
 } from '../utils/matchLifecycle';
+import type { OfferFormInput, RequestFormInput } from '../utils/validation';
 
 export interface AppContextValue {
   users: User[];
@@ -14,8 +16,15 @@ export interface AppContextValue {
   activeUserId: string;
   activeUser: User;
   addRequest: (request: ItemRequest) => void;
+  updateRequest: (requestId: string, input: RequestFormInput) => EditResult<ItemRequest>;
   addOffer: (offer: ItemOffer) => void;
-  proposeMatch: (requestId: string, offerId: string, quantity: number) => CreateMatchResult;
+  updateOffer: (offerId: string, input: OfferFormInput) => EditResult<ItemOffer>;
+  proposeMatch: (
+    requestId: string,
+    offerId: string,
+    quantity: number,
+    allowConditionOverride?: boolean,
+  ) => CreateMatchResult;
   transitionMatch: (matchId: string, action: MatchAction) => TransitionMatchResult;
   switchUser: (userId: string) => void;
   resetDemo: () => boolean;

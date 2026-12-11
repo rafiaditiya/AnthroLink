@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import type { ItemOffer, ItemRequest } from '../types/anthrolink';
 import {
+  validateAndBuildOfferEdit,
+  validateAndBuildRequestEdit,
+  type EditResult,
+} from '../utils/listingEdit';
+import {
   createMatch,
   deriveOfferStatus,
   deriveRequestStatus,
@@ -10,6 +15,7 @@ import {
   type TransitionMatchResult,
 } from '../utils/matchLifecycle';
 import { clearAppStorage, loadAppState, saveAppState } from '../utils/storage';
+import type { OfferFormInput, RequestFormInput } from '../utils/validation';
 import { appReducer } from './appReducer';
 import { AppContext, type AppContextValue } from './useApp';
 
@@ -47,14 +53,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'ADD_REQUEST', payload: request });
   };
 
+  const updateRequest = (
+    requestId: string,
+    input: RequestFormInput,
+  ): EditResult<ItemRequest> => {
+    const existing = syncedRequests.find((r) => r.id === requestId);
+    const result = validateAndBuildRequestEdit({
+      existing,
+      input,
+      matches: state.matches,
+      actorUserId: state.activeUserId,
+    });
+    if (result.ok) {
+      dispatch({ type: 'UPDATE_REQUEST', payload: result.updated });
+    }
+    return result;
+  };
+
   const addOffer = (offer: ItemOffer) => {
     dispatch({ type: 'ADD_OFFER', payload: offer });
+  };
+
+  const updateOffer = (
+    offerId: string,
+    input: OfferFormInput,
+  ): EditResult<ItemOffer> => {
+    const existing = syncedOffers.find((o) => o.id === offerId);
+    const result = validateAndBuildOfferEdit({
+      existing,
+      input,
+      matches: state.matches,
+      actorUserId: state.activeUserId,
+    });
+    if (result.ok) {
+      dispatch({ type: 'UPDATE_OFFER', payload: result.updated });
+    }
+    return result;
   };
 
   const proposeMatch = (
     requestId: string,
     offerId: string,
     quantity: number,
+    allowConditionOverride = false,
   ): CreateMatchResult => {
     const request = syncedRequests.find((r) => r.id === requestId);
     const offer = syncedOffers.find((o) => o.id === offerId);
@@ -64,6 +105,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       quantity,
       actorUserId: state.activeUserId,
       existingMatches: state.matches,
+      allowConditionOverride,
     });
 
     if (result.ok) {
@@ -106,7 +148,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     activeUserId: state.activeUserId,
     activeUser,
     addRequest,
+    updateRequest,
     addOffer,
+    updateOffer,
     proposeMatch,
     transitionMatch,
     switchUser,
