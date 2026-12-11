@@ -1,5 +1,6 @@
 import { HeartHandshake, User } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
+import { useApp } from '../../context/useApp';
 
 const navItems = [
   { to: '/', label: 'Home' },
@@ -9,6 +10,8 @@ const navItems = [
 ];
 
 export function Navbar() {
+  const { activeUser } = useApp();
+
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -40,10 +43,11 @@ export function Navbar() {
 
         <Link
           to="/profile"
-          aria-label="Profile & Demo Account"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-sage text-forest transition-colors hover:bg-gold/30"
+          aria-label={`Profile & Demo Account (${activeUser.name})`}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-sage px-2.5 py-1.5 text-xs font-medium text-forest transition-colors hover:bg-gold/30"
         >
-          <User className="h-5 w-5" strokeWidth={1.75} />
+          <User className="h-4 w-4" strokeWidth={1.75} />
+          <span className="hidden sm:inline">{activeUser.name}</span>
         </Link>
       </div>
     </header>

@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Textarea } from '../components/ui/Textarea';
+import { useApp } from '../context/useApp';
 import {
   GOODS_CATEGORIES,
   ITEM_CONDITIONS,
@@ -26,12 +27,6 @@ import {
 } from '../utils/validation';
 
 type CreateMode = 'request' | 'offer';
-
-interface CreatePageProps {
-  activeUserId: string;
-  onAddRequest: (request: ItemRequest) => void;
-  onAddOffer: (offer: ItemOffer) => void;
-}
 
 const INITIAL_REQUEST_FORM: RequestFormInput = {
   itemName: '',
@@ -68,7 +63,8 @@ function generateId(prefix: 'REQ' | 'OFF'): string {
   return `${prefix}-${Date.now().toString().slice(-4)}${randomSuffix}`;
 }
 
-export function CreatePage({ activeUserId, onAddRequest, onAddOffer }: CreatePageProps) {
+export function CreatePage() {
+  const { activeUserId, addRequest: onAddRequest, addOffer: onAddOffer } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialParam = searchParams.get('mode');
   const [selectedMode, setSelectedMode] = useState<CreateMode | null>(

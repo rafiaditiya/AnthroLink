@@ -7,22 +7,12 @@ import { getMatchStatusVariant } from '../components/shared/statusBadgeHelper';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { SEED_USERS } from '../data/seedData';
-import type { ItemOffer, ItemRequest, Match } from '../types/anthrolink';
+import { useApp } from '../context/useApp';
 import {
   getAllowedMatchActions,
   type MatchAction,
-  type TransitionMatchResult,
 } from '../utils/matchLifecycle';
 import { getMatchWhatsAppAccess } from '../utils/whatsapp';
-
-interface MatchDetailPageProps {
-  activeUserId: string;
-  requests: ItemRequest[];
-  offers: ItemOffer[];
-  matches: Match[];
-  onTransitionMatch: (matchId: string, action: MatchAction) => TransitionMatchResult;
-}
 
 const ACTION_CONFIG: Record<
   MatchAction,
@@ -35,18 +25,19 @@ const ACTION_CONFIG: Record<
   confirm_complete: { label: 'Konfirmasi Selesai', variant: 'primary' },
 };
 
-function getUserName(userId: string): string {
-  return SEED_USERS.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
-}
-
-export function MatchDetailPage({
-  activeUserId,
-  requests,
-  offers,
-  matches,
-  onTransitionMatch,
-}: MatchDetailPageProps) {
+export function MatchDetailPage() {
+  const {
+    activeUserId,
+    users,
+    requests,
+    offers,
+    matches,
+    transitionMatch: onTransitionMatch,
+  } = useApp();
   const { id } = useParams();
+
+  const getUserName = (userId: string) =>
+    users.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
 

@@ -1,10 +1,10 @@
 import type { PublicExploreItem } from '../components/shared/ItemCard';
 import { SEED_USERS } from '../data/seedData';
-import type { ItemOffer, ItemRequest, Match } from '../types/anthrolink';
+import type { ItemOffer, ItemRequest, Match, User } from '../types/anthrolink';
 import { getOfferQuantityBreakdown, getRequestQuantityBreakdown } from './matching';
 
-function getUserName(userId: string): string {
-  return SEED_USERS.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
+function getUserName(userId: string, users: User[] = SEED_USERS): string {
+  return users.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
 }
 
 function formatDateLabel(isoDate: string): string {
@@ -22,6 +22,7 @@ function formatDateLabel(isoDate: string): string {
 export function mapRequestToPublicItem(
   req: ItemRequest,
   matches: Match[] = [],
+  users: User[] = SEED_USERS,
 ): PublicExploreItem {
   const remainingQuantity = getRequestQuantityBreakdown(
     req,
@@ -32,7 +33,7 @@ export function mapRequestToPublicItem(
     id: req.id,
     type: 'request',
     userId: req.userId,
-    userName: getUserName(req.userId),
+    userName: getUserName(req.userId, users),
     itemName: req.itemName,
     category: req.category,
     quantity: req.quantity,
@@ -48,6 +49,7 @@ export function mapRequestToPublicItem(
 export function mapOfferToPublicItem(
   offer: ItemOffer,
   matches: Match[] = [],
+  users: User[] = SEED_USERS,
 ): PublicExploreItem {
   const availableQuantity = getOfferQuantityBreakdown(
     offer,
@@ -59,7 +61,7 @@ export function mapOfferToPublicItem(
     id: offer.id,
     type: 'offer',
     userId: offer.userId,
-    userName: getUserName(offer.userId),
+    userName: getUserName(offer.userId, users),
     itemName: offer.itemName,
     category: offer.category,
     quantity: offer.quantity,

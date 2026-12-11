@@ -7,13 +7,8 @@ import { getMatchStatusVariant } from '../components/shared/statusBadgeHelper';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { SEED_USERS } from '../data/seedData';
-import type {
-  ItemOffer,
-  ItemRequest,
-  Match,
-  MatchStatus,
-} from '../types/anthrolink';
+import { useApp } from '../context/useApp';
+import type { MatchStatus } from '../types/anthrolink';
 
 type StatusFilter = 'All' | MatchStatus;
 
@@ -27,24 +22,12 @@ const STATUS_FILTERS: StatusFilter[] = [
   'Cancelled',
 ];
 
-interface ActivityPageProps {
-  activeUserId: string;
-  requests: ItemRequest[];
-  offers: ItemOffer[];
-  matches: Match[];
-}
-
-function getUserName(userId: string): string {
-  return SEED_USERS.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
-}
-
-export function ActivityPage({
-  activeUserId,
-  requests,
-  offers,
-  matches,
-}: ActivityPageProps) {
+export function ActivityPage() {
+  const { activeUserId, users, requests, offers, matches } = useApp();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+
+  const getUserName = (userId: string) =>
+    users.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
 
   const userMatches = useMemo(
     () =>

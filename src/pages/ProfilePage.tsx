@@ -1,14 +1,48 @@
-import { MapPin, RefreshCw, ShieldCheck, User } from 'lucide-react';
+import { CheckCircle2, MapPin, RefreshCw, ShieldCheck, User } from 'lucide-react';
 import { useState } from 'react';
 import { SectionHeader } from '../components/shared/SectionHeader';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { DEMO_USERS } from '../data/staticDemoData';
+import { useApp } from '../context/useApp';
 
 export function ProfilePage() {
-  const [selectedUserId, setSelectedUserId] = useState(DEMO_USERS[0].id);
-  const activeUser = DEMO_USERS.find((u) => u.id === selectedUserId) ?? DEMO_USERS[0];
+  const {
+    users,
+    activeUser,
+    activeUserId,
+    requests,
+    offers,
+    matches,
+    switchUser,
+    resetDemo,
+  } = useApp();
+
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+
+  const userRequestsCount = requests.filter((r) => r.userId === activeUserId).length;
+  const userOffersCount = offers.filter((o) => o.userId === activeUserId).length;
+  const userMatchesCount = matches.filter(
+    (m) => m.recipientId === activeUserId || m.donorId === activeUserId,
+  ).length;
+
+  const handleSwitchUser = (userId: string) => {
+    switchUser(userId);
+    setConfirmReset(false);
+    const target = users.find((u) => u.id === userId);
+    if (target) {
+      setFeedbackMessage(`Akun simulasi diganti ke ${target.name} (${target.id}).`);
+    }
+  };
+
+  const handleConfirmReset = () => {
+    resetDemo();
+    setConfirmReset(false);
+    setFeedbackMessage(
+      'Data demo berhasil di-reset ke kondisi awal dan akun aktif kembali ke Andi (U001).',
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -16,6 +50,16 @@ export function ProfilePage() {
         title="Profile & Demo Mode"
         subtitle="Satu akun untuk memberi dan meminta barang. Pergantian akun di bawah hanya simulasi prototype."
       />
+
+      {feedbackMessage && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-green-300 bg-green-50 p-4 text-sm text-green-900"
+        >
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-green-700" />
+          <span>{feedbackMessage}</span>
+        </div>
+      )}
 
       {/* Active Profile Card */}
       <Card className="space-y-4">
@@ -36,12 +80,51 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <Button variant="outline" size="sm" disabled>
-            <RefreshCw className="h-4 w-4" /> Reset Demo (Phase 8)
-          </Button>
+          {!confirmReset ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmReset(true)}
+            >
+              <RefreshCw className="h-4 w-4" /> Reset Demo
+            </Button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+              <span className="text-xs font-medium text-amber-900">
+                Reset seluruh data demo ke awal?
+              </span>
+              <Button type="button" variant="primary" size="sm" onClick={handleConfirmReset}>
+                Ya, Reset
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmReset(false)}
+              >
+                Batal
+              </Button>
+            </div>
+          )}
         </div>
 
         <p className="text-sm text-muted">{activeUser.bio}</p>
+
+        <div className="grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
+          <div className="rounded-lg bg-cream/60 p-3">
+            <p className="text-lg font-bold text-forest">{userRequestsCount}</p>
+            <p className="text-xs text-muted">Requests</p>
+          </div>
+          <div className="rounded-lg bg-cream/60 p-3">
+            <p className="text-lg font-bold text-forest">{userOffersCount}</p>
+            <p className="text-xs text-muted">Offers</p>
+          </div>
+          <div className="rounded-lg bg-cream/60 p-3">
+            <p className="text-lg font-bold text-forest">{userMatchesCount}</p>
+            <p className="text-xs text-muted">Matches</p>
+          </div>
+        </div>
       </Card>
 
       {/* Demo Account Switcher */}
@@ -50,23 +133,23 @@ export function ProfilePage() {
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-forest" strokeWidth={1.75} />
           <div>
             <h3 className="text-base font-semibold text-ink">
-              Demo Account Switcher (Simulasi)
+              Demo Account Switcher (Simulasi Prototype)
             </h3>
             <p className="text-xs text-muted">
-              Pilih akun demo untuk melihat perspektif pengguna yang berbeda. Fitur ini bukan
-              pergantian peran dan tidak menghapus data.
+              Pilih akun demo untuk mensimulasikan interaksi antar pengguna (misalnya menyetujui
+              Match atau mengonfirmasi Handover). Pergantian akun tidak menghapus data apa pun.
             </p>
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          {DEMO_USERS.map((user) => {
+          {users.map((user) => {
             const isSelected = user.id === activeUser.id;
             return (
               <button
                 key={user.id}
                 type="button"
-                onClick={() => setSelectedUserId(user.id)}
+                onClick={() => handleSwitchUser(user.id)}
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   isSelected
                     ? 'border-forest bg-sage/60'

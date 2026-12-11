@@ -66,5 +66,14 @@
 - Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
 - Keterbatasan: `ItemRequest` tidak menyimpan nomor WhatsApp Recipient, sehingga tombol WhatsApp dari sisi Donor ke Recipient tetap disabled dengan penjelasan yang jelas; pengujian browser interaktif masih tertunda.
 
+## Phase 8 — Persistence & Demo Account Switcher (Selesai)
+- Membuat `src/utils/storage.ts` untuk persistensi LocalStorage (`anthrolink_users`, `anthrolink_requests`, `anthrolink_offers`, `anthrolink_matches`, `anthrolink_active_user`, `anthrolink_schema_version` versi `'1'`) lengkap dengan fallback aman untuk JSON rusak, key hilang, schema tidak cocok, dan storage yang tidak tersedia.
+- Membuat `src/context/appReducer.ts`, `src/context/AppContext.tsx`, dan `src/context/useApp.ts` (Context API + `useReducer`) untuk mengelola state terpusat (`ADD_REQUEST`, `ADD_OFFER`, `ADD_MATCH`, `UPDATE_MATCH`, `SWITCH_USER`, `RESET_DEMO`) serta menyinkronkan status Request/Offer secara otomatis dari `matches`.
+- Mengintegrasikan `useApp()` ke seluruh halaman (`HomePage`, `ExplorePage`, `CreatePage`, `ActivityPage`, `MatchDetailPage`, `ProfilePage`) dan `Navbar` (menampilkan nama akun aktif).
+- Mengaktifkan **Demo Account Switcher** (`U001` Andi, `U002` Siti, `U003` Budi) dan **Reset Demo** dengan konfirmasi eksplisit di `ProfilePage.tsx`.
+- Menjalankan 20 skenario unit test State Management, LocalStorage, dan Data Integrity via `tsc` + `node:assert`: seluruh 20 skenario lolos (`ALL_20_PHASE8_PERSISTENCE_TESTS_PASSED`).
+- Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
+- Keterbatasan: Pengujian interaktif langsung di browser (verifikasi refresh halaman dan alur multi-user end-to-end di DOM) masih tertunda hingga Phase 9.
+
 ## Phase Berikutnya
-- **Phase 8 — Persistence (Context API, useReducer, LocalStorage, Switch User, Reset Demo)** (menunggu persetujuan).
+- **Phase 9 — Testing and Refinement** (menunggu persetujuan).

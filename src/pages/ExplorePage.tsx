@@ -9,34 +9,22 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
-import { SEED_USERS } from '../data/seedData';
-import {
-  GOODS_CATEGORIES,
-  type ItemOffer,
-  type ItemRequest,
-  type Match,
-} from '../types/anthrolink';
-import type { CreateMatchResult } from '../utils/matchLifecycle';
+import { useApp } from '../context/useApp';
+import { GOODS_CATEGORIES } from '../types/anthrolink';
 import { mapOfferToPublicItem, mapRequestToPublicItem } from '../utils/listingMapper';
 import { findAllPotentialMatches } from '../utils/matching';
 
 type TypeFilter = 'all' | 'request' | 'offer';
 
-interface ExplorePageProps {
-  activeUserId: string;
-  requests: ItemRequest[];
-  offers: ItemOffer[];
-  matches: Match[];
-  onCreateMatch: (requestId: string, offerId: string, quantity: number) => CreateMatchResult;
-}
-
-export function ExplorePage({
-  activeUserId,
-  requests,
-  offers,
-  matches,
-  onCreateMatch,
-}: ExplorePageProps) {
+export function ExplorePage() {
+  const {
+    activeUserId,
+    users,
+    requests,
+    offers,
+    matches,
+    proposeMatch: onCreateMatch,
+  } = useApp();
   const navigate = useNavigate();
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,10 +43,10 @@ export function ExplorePage({
 
   const allItems = useMemo(
     () => [
-      ...requests.map((req) => mapRequestToPublicItem(req, matches)),
-      ...offers.map((offer) => mapOfferToPublicItem(offer, matches)),
+      ...requests.map((req) => mapRequestToPublicItem(req, matches, users)),
+      ...offers.map((offer) => mapOfferToPublicItem(offer, matches, users)),
     ],
-    [requests, offers, matches],
+    [requests, offers, matches, users],
   );
 
   const availableRegions = useMemo(() => {
@@ -375,9 +363,9 @@ export function ExplorePage({
           <div className="grid gap-4 md:grid-cols-2">
             {potentialMatches.map((rec) => {
               const recipientName =
-                SEED_USERS.find((u) => u.id === rec.request.userId)?.name ?? 'Warga AnthroLink';
+                users.find((u) => u.id === rec.request.userId)?.name ?? 'Warga AnthroLink';
               const donorName =
-                SEED_USERS.find((u) => u.id === rec.offer.userId)?.name ?? 'Warga AnthroLink';
+                users.find((u) => u.id === rec.offer.userId)?.name ?? 'Warga AnthroLink';
               const canInitiate =
                 rec.request.userId === activeUserId || rec.offer.userId === activeUserId;
 
