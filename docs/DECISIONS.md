@@ -36,3 +36,18 @@
 ## 9. Perlindungan Privasi Nomor WhatsApp di Tingkat Tipe Data
 - **Keputusan**: Membuat `PublicExploreItem` di `ItemCard.tsx` dan `src/utils/listingMapper.ts` tanpa properti `whatsappNumber`.
 - **Alasan**: Memastikan nomor WhatsApp Donor tidak pernah terbaca atau tampil di `ExplorePage`, `HomePage`, maupun komponen kartu publik.
+
+## 10. Aturan Matching Engine & Quantity Management (Phase 5)
+- **Kompatibilitas Item**: Menggunakan normalisasi teks deterministik (`lowercase`, hapus tanda baca, rapikan spasi), daftar grup sinonim terbatas (`COMPATIBLE_ITEM_GROUPS`), dan kecocokan frasa utuh minimal 2 kata untuk mencegah *false positive* tanpa dependency eksternal.
+- **Prioritas Label Match**:
+  1. Wilayah sama dan `availableOfferQuantity >= remainingRequestQuantity` → `High Match`.
+  2. Wilayah sama dan stok hanya memenuhi sebagian kebutuhan → `Partial Match`.
+  3. Wilayah berbeda namun seluruh syarat utama terpenuhi → `Alternative Match`.
+- **Single Source of Truth Kuantitas**: `Reserved Quantity` (`Awaiting Confirmation`, `Confirmed`, `Handover`) dan `Completed Quantity` (`Completed`) dihitung langsung dari array `matches` oleh fungsi murni di `src/utils/matching.ts`. Status `Rejected` dan `Cancelled` otomatis melepaskan kuantitas yang ditahan tanpa *double-counting*.
+- **Pencegahan Over-Allocation & Self-Match**: `validateManualMatch` menolak `userId` yang sama, angka nol/negatif/desimal, serta alokasi melebihi `min(Available Offer Quantity, Remaining Request Quantity)`.
+
+## 11. Penyempurnaan Phase 5.1 — Hardening Matching Engine
+- **Token/Word-Boundary Item Compatibility**: `areItemsCompatible()` menggunakan `hasContiguousTokenSequence()` berbasis array token (bukan `includes()` substring) agar kata seperti `"buku tulis"` tidak cocok secara keliru dengan `"buku tulisan"`.
+- **Pembatasan Status `Fulfilled`**: Request maupun Offer berstatus `Fulfilled` ditolak di pusat logika matching (`evaluateMatchPair` dan `validateManualMatch`) sehingga tidak bergantung pada filter UI saja.
+- **Single Source of Truth Kuantitas**: Menghapus `fulfilledQuantity` dari `ItemRequest` agar sisa kebutuhan dan stok tersedia selalu dihitung murni dari array `Match`.
+- **Presentational Props pada `MatchRecommendationCard`**: Nama `recipientName` dan `donorName` diselesaikan oleh komponen induk (`ExplorePage.tsx`) dan diteruskan sebagai props tanpa mengimpor `SEED_USERS` langsung di dalam kartu.

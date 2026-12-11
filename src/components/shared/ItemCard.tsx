@@ -51,8 +51,8 @@ export function ItemCard({ item, actionLabel, onAction }: ItemCardProps) {
           <span className="inline-flex items-center gap-1">
             <Package className="h-4 w-4 text-forest" strokeWidth={1.75} />
             {isRequest
-              ? `Tersisa ${item.remainingQuantity} dari ${item.quantity}`
-              : `Tersedia ${item.quantity}`}{' '}
+              ? `Sisa kebutuhan ${item.remainingQuantity} dari ${item.quantity}`
+              : `Tersedia ${item.remainingQuantity} dari ${item.quantity}`}{' '}
             • {item.condition}
           </span>
           <span className="inline-flex items-center gap-1">

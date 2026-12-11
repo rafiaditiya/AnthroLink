@@ -5,7 +5,7 @@ import { SectionHeader } from '../components/shared/SectionHeader';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import type { ItemOffer, ItemRequest } from '../types/anthrolink';
+import type { ItemOffer, ItemRequest, Match } from '../types/anthrolink';
 import { mapOfferToPublicItem, mapRequestToPublicItem } from '../utils/listingMapper';
 
 const HOW_IT_WORKS = [
@@ -35,13 +35,14 @@ const HOW_IT_WORKS = [
 interface HomePageProps {
   requests: ItemRequest[];
   offers: ItemOffer[];
+  matches: Match[];
 }
 
-export function HomePage({ requests, offers }: HomePageProps) {
+export function HomePage({ requests, offers, matches }: HomePageProps) {
   const navigate = useNavigate();
   const featuredListings = [
-    ...requests.slice(0, 2).map(mapRequestToPublicItem),
-    ...offers.slice(0, 1).map(mapOfferToPublicItem),
+    ...requests.slice(0, 2).map((req) => mapRequestToPublicItem(req, matches)),
+    ...offers.slice(0, 1).map((offer) => mapOfferToPublicItem(offer, matches)),
   ];
 
   return (

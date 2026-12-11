@@ -1,6 +1,7 @@
 import type { PublicExploreItem } from '../components/shared/ItemCard';
 import { SEED_USERS } from '../data/seedData';
-import type { ItemOffer, ItemRequest } from '../types/anthrolink';
+import type { ItemOffer, ItemRequest, Match } from '../types/anthrolink';
+import { getOfferQuantityBreakdown, getRequestQuantityBreakdown } from './matching';
 
 function getUserName(userId: string): string {
   return SEED_USERS.find((u) => u.id === userId)?.name ?? 'Warga AnthroLink';
@@ -18,7 +19,15 @@ function formatDateLabel(isoDate: string): string {
   });
 }
 
-export function mapRequestToPublicItem(req: ItemRequest): PublicExploreItem {
+export function mapRequestToPublicItem(
+  req: ItemRequest,
+  matches: Match[] = [],
+): PublicExploreItem {
+  const remainingQuantity = getRequestQuantityBreakdown(
+    req,
+    matches,
+  ).availableOrRemainingQuantity;
+
   return {
     id: req.id,
     type: 'request',
@@ -27,7 +36,7 @@ export function mapRequestToPublicItem(req: ItemRequest): PublicExploreItem {
     itemName: req.itemName,
     category: req.category,
     quantity: req.quantity,
-    remainingQuantity: Math.max(0, req.quantity - req.fulfilledQuantity),
+    remainingQuantity,
     condition: req.conditionRequired,
     description: req.description,
     region: req.region,
@@ -36,7 +45,15 @@ export function mapRequestToPublicItem(req: ItemRequest): PublicExploreItem {
   };
 }
 
-export function mapOfferToPublicItem(offer: ItemOffer): PublicExploreItem {
+export function mapOfferToPublicItem(
+  offer: ItemOffer,
+  matches: Match[] = [],
+): PublicExploreItem {
+  const availableQuantity = getOfferQuantityBreakdown(
+    offer,
+    matches,
+  ).availableOrRemainingQuantity;
+
   // Sengaja tidak menyertakan whatsappNumber demi privasi publik
   return {
     id: offer.id,
@@ -46,7 +63,7 @@ export function mapOfferToPublicItem(offer: ItemOffer): PublicExploreItem {
     itemName: offer.itemName,
     category: offer.category,
     quantity: offer.quantity,
-    remainingQuantity: offer.quantity,
+    remainingQuantity: availableQuantity,
     condition: offer.condition,
     description: offer.description,
     region: offer.region,

@@ -16,6 +16,29 @@ export type ItemCondition = (typeof ITEM_CONDITIONS)[number];
 
 export type ListingStatus = 'Open' | 'Partial' | 'Fulfilled';
 
+export type MatchStatus =
+  | 'Awaiting Confirmation'
+  | 'Confirmed'
+  | 'Handover'
+  | 'Completed'
+  | 'Rejected'
+  | 'Cancelled';
+
+export type MatchLabel = 'High Match' | 'Partial Match' | 'Alternative Match';
+
+export interface Match {
+  id: string;
+  requestId: string;
+  offerId: string;
+  recipientId: string;
+  donorId: string;
+  quantity: number;
+  status: MatchStatus;
+  matchLabel: MatchLabel;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -29,7 +52,6 @@ export interface ItemRequest {
   itemName: string;
   category: GoodsCategory;
   quantity: number;
-  fulfilledQuantity: number;
   conditionRequired: ItemCondition;
   description: string;
   region: string;

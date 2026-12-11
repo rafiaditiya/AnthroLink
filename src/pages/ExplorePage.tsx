@@ -2,38 +2,48 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EmptyState } from '../components/shared/EmptyState';
 import { ItemCard } from '../components/shared/ItemCard';
+import { MatchRecommendationCard } from '../components/shared/MatchRecommendationCard';
 import { SectionHeader } from '../components/shared/SectionHeader';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
+import { SEED_USERS } from '../data/seedData';
 import {
   GOODS_CATEGORIES,
   type ItemOffer,
   type ItemRequest,
+  type Match,
 } from '../types/anthrolink';
 import { mapOfferToPublicItem, mapRequestToPublicItem } from '../utils/listingMapper';
+import { findAllPotentialMatches } from '../utils/matching';
 
 type TypeFilter = 'all' | 'request' | 'offer';
 
 interface ExplorePageProps {
   requests: ItemRequest[];
   offers: ItemOffer[];
+  matches: Match[];
 }
 
-export function ExplorePage({ requests, offers }: ExplorePageProps) {
+export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
   const navigate = useNavigate();
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
 
+  const potentialMatches = useMemo(
+    () => findAllPotentialMatches(requests, offers, matches),
+    [requests, offers, matches],
+  );
+
   const allItems = useMemo(
     () => [
-      ...requests.map(mapRequestToPublicItem),
-      ...offers.map(mapOfferToPublicItem),
+      ...requests.map((req) => mapRequestToPublicItem(req, matches)),
+      ...offers.map((offer) => mapOfferToPublicItem(offer, matches)),
     ],
-    [requests, offers],
+    [requests, offers, matches],
   );
 
   const availableRegions = useMemo(() => {
@@ -169,6 +179,38 @@ export function ExplorePage({ requests, offers }: ExplorePageProps) {
           ))}
         </div>
       )}
+
+      {/* Rekomendasi Automatic Matching */}
+      <section className="space-y-4 border-t border-border pt-6">
+        <SectionHeader
+          title="Rekomendasi Kecocokan Otomatis (Potential Matches)"
+          subtitle="Rekomendasi sistem berdasarkan kategori, kompatibilitas barang, kondisi, wilayah, dan sisa kuantitas. Rekomendasi bukan persetujuan otomatis."
+        />
+        {potentialMatches.length === 0 ? (
+          <EmptyState
+            title="Belum ada rekomendasi kecocokan"
+            description="Buat Request atau Offer baru untuk melihat rekomendasi kecocokan otomatis."
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {potentialMatches.map((rec) => {
+              const recipientName =
+                SEED_USERS.find((u) => u.id === rec.request.userId)?.name ?? 'Warga AnthroLink';
+              const donorName =
+                SEED_USERS.find((u) => u.id === rec.offer.userId)?.name ?? 'Warga AnthroLink';
+
+              return (
+                <MatchRecommendationCard
+                  key={`${rec.request.id}-${rec.offer.id}`}
+                  recommendation={rec}
+                  recipientName={recipientName}
+                  donorName={donorName}
+                />
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

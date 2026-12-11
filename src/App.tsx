@@ -8,11 +8,12 @@ import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
 import { MatchDetailPage } from './pages/MatchDetailPage';
 import { ProfilePage } from './pages/ProfilePage';
-import type { ItemOffer, ItemRequest } from './types/anthrolink';
+import type { ItemOffer, ItemRequest, Match } from './types/anthrolink';
 
 export default function App() {
   const [requests, setRequests] = useState<ItemRequest[]>(SEED_REQUESTS);
   const [offers, setOffers] = useState<ItemOffer[]>(SEED_OFFERS);
+  const [matches] = useState<Match[]>([]);
 
   const handleAddRequest = (newRequest: ItemRequest) => {
     setRequests((prev) => [newRequest, ...prev]);
@@ -26,8 +27,11 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<HomePage requests={requests} offers={offers} />} />
-          <Route path="/explore" element={<ExplorePage requests={requests} offers={offers} />} />
+          <Route path="/" element={<HomePage requests={requests} offers={offers} matches={matches} />} />
+          <Route
+            path="/explore"
+            element={<ExplorePage requests={requests} offers={offers} matches={matches} />}
+          />
           <Route
             path="/create"
             element={

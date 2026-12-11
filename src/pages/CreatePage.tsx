@@ -114,7 +114,6 @@ export function CreatePage({ activeUserId, onAddRequest, onAddOffer }: CreatePag
       itemName: normalizeText(requestForm.itemName),
       category: requestForm.category as GoodsCategory,
       quantity: Number(requestForm.quantity.trim()),
-      fulfilledQuantity: 0,
       conditionRequired: requestForm.conditionRequired as ItemCondition,
       description: normalizeText(requestForm.description),
       region: normalizeText(requestForm.region),

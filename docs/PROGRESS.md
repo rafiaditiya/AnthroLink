@@ -36,5 +36,20 @@
 - Memverifikasi unit validasi & privasi (`validateRequestForm`, `validateOfferForm`, `normalizeWhatsAppNumber`, `mapOfferToPublicItem`, `mapRequestToPublicItem`) melalui kompilasi `tsc` ke CommonJS di direktori scratch: seluruh skenario lolos.
 - Catatan: Pengujian interaktif langsung di browser masih tertunda (pending).
 
+## Phase 5 — Matching Engine (Selesai)
+- Menambahkan tipe `Match`, `MatchStatus`, dan `MatchLabel` pada `src/types/anthrolink.ts`.
+- Mengimplementasikan Matching Engine & Quantity Management murni di `src/utils/matching.ts` (kompatibilitas kategori, item, kondisi `New > Like New > Good > Fair`, self-match prevention, label `High Match` / `Partial Match` / `Alternative Match`, serta `validateManualMatch`).
+- Memperbarui `src/utils/listingMapper.ts`, `src/components/shared/ItemCard.tsx`, `src/App.tsx`, `src/pages/HomePage.tsx`, dan `src/pages/ExplorePage.tsx`, serta membuat `src/components/shared/MatchRecommendationCard.tsx` untuk menampilkan rekomendasi kecocokan otomatis dan sisa kuantitas aktual.
+- Menguji 18 skenario unit matching & quantity management via `tsc` + `node:assert`: seluruh skenario lolos.
+- Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
+- Keterbatasan: Pengujian interaktif langsung di browser masih tertunda (pending).
+
+### Phase 5.1 — Matching Engine Hardening (Penyempurnaan Phase 5, Selesai)
+- Mengganti pencocokan substring `includes()` pada `areItemsCompatible()` dengan pencocokan urutan token utuh (*word-boundary token matching*) sehingga `"buku tulis"` tidak lagi cocok dengan `"buku tulisan"`.
+- Menolak Request atau Offer berstatus `Fulfilled` baik di `evaluateMatchPair()` maupun `validateManualMatch()`.
+- Menghapus properti `fulfilledQuantity` dari `ItemRequest` (`src/types/anthrolink.ts`, `src/data/seedData.ts`, `src/pages/CreatePage.tsx`) agar `Match` records menjadi satu-satunya *single source of truth* untuk perhitungan kuantitas.
+- Menghapus lookup `SEED_USERS` dari `MatchRecommendationCard.tsx` dan meneruskan `recipientName` serta `donorName` melalui props dari `ExplorePage.tsx`.
+- Menjalankan ulang 18 skenario Phase 5 + seluruh regression test Phase 5.1 (lolos), serta `npm.cmd run lint` dan `npm.cmd run build` (lolos).
+
 ## Phase Berikutnya
-- **Phase 5 — Matching Engine** (menunggu persetujuan).
+- **Phase 6 — Match Lifecycle** (menunggu persetujuan).
