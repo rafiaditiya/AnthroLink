@@ -51,5 +51,13 @@
 - Menghapus lookup `SEED_USERS` dari `MatchRecommendationCard.tsx` dan meneruskan `recipientName` serta `donorName` melalui props dari `ExplorePage.tsx`.
 - Menjalankan ulang 18 skenario Phase 5 + seluruh regression test Phase 5.1 (lolos), serta `npm.cmd run lint` dan `npm.cmd run build` (lolos).
 
+## Phase 6 — Match Lifecycle (Selesai)
+- Memperluas tipe `Match` di `src/types/anthrolink.ts` dengan `initiatedBy`, `completedByRecipient`, dan `completedByDonor`.
+- Membuat `src/utils/matchLifecycle.ts` untuk `createMatch`, `getAllowedMatchActions`, `transitionMatchStatus`, `deriveRequestStatus`, dan `deriveOfferStatus`.
+- Mengintegrasikan pembuatan Match (rekomendasi otomatis & manual matching), pencegahan duplikat/self-match, dan transisi lifecycle di `src/App.tsx`, `src/pages/ExplorePage.tsx`, `src/pages/ActivityPage.tsx`, `src/pages/MatchDetailPage.tsx`, `src/components/shared/MatchRecommendationCard.tsx`, `src/components/shared/MatchProgress.tsx`, dan `src/components/shared/statusBadgeHelper.ts`.
+- Menjalankan 14 skenario unit test lifecycle & otorisasi via `tsc` + `node:assert`: seluruh skenario lolos.
+- Menjalankan `npm.cmd run lint` (0 warnings, 0 errors) dan `npm.cmd run build`.
+- Keterbatasan: `ACTIVE_DEMO_USER_ID` masih tetap `'U001'` sehingga konfirmasi pihak lawan secara interaktif di browser menunggu Switch User penuh pada Phase 8; pengujian browser interaktif masih tertunda.
+
 ## Phase Berikutnya
-- **Phase 6 — Match Lifecycle** (menunggu persetujuan).
+- **Phase 7 — WhatsApp Integration** (menunggu persetujuan).

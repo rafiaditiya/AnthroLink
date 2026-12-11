@@ -51,3 +51,9 @@
 - **Pembatasan Status `Fulfilled`**: Request maupun Offer berstatus `Fulfilled` ditolak di pusat logika matching (`evaluateMatchPair` dan `validateManualMatch`) sehingga tidak bergantung pada filter UI saja.
 - **Single Source of Truth Kuantitas**: Menghapus `fulfilledQuantity` dari `ItemRequest` agar sisa kebutuhan dan stok tersedia selalu dihitung murni dari array `Match`.
 - **Presentational Props pada `MatchRecommendationCard`**: Nama `recipientName` dan `donorName` diselesaikan oleh komponen induk (`ExplorePage.tsx`) dan diteruskan sebagai props tanpa mengimpor `SEED_USERS` langsung di dalam kartu.
+
+## 12. Aturan Match Lifecycle & Otorisasi (Phase 6)
+- **Initiator & Persetujuan**: Baik Recipient (`request.userId`) maupun Donor (`offer.userId`) dapat mengajukan Match (`initiatedBy`). Pada status `Awaiting Confirmation`, hanya pihak lawan (`actorUserId !== match.initiatedBy`) yang dapat menyetujui (`confirm`) atau menolak (`reject`), sedangkan pengaju dapat membatalkan (`cancel`).
+- **Mutual Completion pada `Handover`**: Match tidak boleh langsung melompat ke `Completed`. Status harus melewati `Confirmed` → `Handover`, dan baru berubah menjadi `Completed` setelah `completedByRecipient` dan `completedByDonor` keduanya bernilai `true`.
+- **Terminal States & Pelepasan Kuantitas**: Status `Completed`, `Rejected`, dan `Cancelled` bersifat final. Status `Rejected` dan `Cancelled` otomatis melepaskan kuantitas yang sebelumnya ditahan.
+- **Derivasi Status Listing**: Status `Open` / `Partial` / `Fulfilled` pada Request dan Offer diturunkan langsung dari array `Match` melalui `deriveRequestStatus` dan `deriveOfferStatus` agar tetap sinkron dengan *single source of truth*.

@@ -1,7 +1,8 @@
+import { AlertTriangle, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EmptyState } from '../components/shared/EmptyState';
-import { ItemCard } from '../components/shared/ItemCard';
+import { ItemCard, type PublicExploreItem } from '../components/shared/ItemCard';
 import { MatchRecommendationCard } from '../components/shared/MatchRecommendationCard';
 import { SectionHeader } from '../components/shared/SectionHeader';
 import { Button } from '../components/ui/Button';
@@ -15,23 +16,37 @@ import {
   type ItemRequest,
   type Match,
 } from '../types/anthrolink';
+import type { CreateMatchResult } from '../utils/matchLifecycle';
 import { mapOfferToPublicItem, mapRequestToPublicItem } from '../utils/listingMapper';
 import { findAllPotentialMatches } from '../utils/matching';
 
 type TypeFilter = 'all' | 'request' | 'offer';
 
 interface ExplorePageProps {
+  activeUserId: string;
   requests: ItemRequest[];
   offers: ItemOffer[];
   matches: Match[];
+  onCreateMatch: (requestId: string, offerId: string, quantity: number) => CreateMatchResult;
 }
 
-export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
+export function ExplorePage({
+  activeUserId,
+  requests,
+  offers,
+  matches,
+  onCreateMatch,
+}: ExplorePageProps) {
   const navigate = useNavigate();
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
+
+  const [manualTarget, setManualTarget] = useState<PublicExploreItem | null>(null);
+  const [selectedOwnListingId, setSelectedOwnListingId] = useState('');
+  const [manualQty, setManualQty] = useState('1');
+  const [matchErrors, setMatchErrors] = useState<string[]>([]);
 
   const potentialMatches = useMemo(
     () => findAllPotentialMatches(requests, offers, matches),
@@ -66,11 +81,66 @@ export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
     });
   }, [allItems, typeFilter, categoryFilter, regionFilter, searchQuery]);
 
+  const ownCounterpartOptions = useMemo(() => {
+    if (!manualTarget) {
+      return [];
+    }
+    if (manualTarget.type === 'request') {
+      return offers
+        .filter((o) => o.userId === activeUserId && o.status !== 'Fulfilled')
+        .map((o) => ({ value: o.id, label: `${o.itemName} (${o.category}, ${o.quantity} unit)` }));
+    }
+    return requests
+      .filter((r) => r.userId === activeUserId && r.status !== 'Fulfilled')
+      .map((r) => ({ value: r.id, label: `${r.itemName} (${r.category}, ${r.quantity} unit)` }));
+  }, [manualTarget, offers, requests, activeUserId]);
+
   const resetFilters = () => {
     setTypeFilter('all');
     setSearchQuery('');
     setCategoryFilter('all');
     setRegionFilter('all');
+  };
+
+  const openManualMatch = (item: PublicExploreItem) => {
+    setManualTarget(item);
+    setSelectedOwnListingId('');
+    setManualQty('1');
+    setMatchErrors([]);
+  };
+
+  const handleManualSubmit = () => {
+    if (!manualTarget || !selectedOwnListingId) {
+      setMatchErrors(['Pilih salah satu Request atau Offer milik Anda terlebih dahulu.']);
+      return;
+    }
+
+    const requestId = manualTarget.type === 'request' ? manualTarget.id : selectedOwnListingId;
+    const offerId = manualTarget.type === 'offer' ? manualTarget.id : selectedOwnListingId;
+    const result = onCreateMatch(requestId, offerId, Number(manualQty));
+
+    if (!result.ok) {
+      setMatchErrors(result.errors);
+      return;
+    }
+
+    setManualTarget(null);
+    setMatchErrors([]);
+    navigate(`/matches/${result.match.id}`);
+  };
+
+  const handleProposeFromRecommendation = (
+    requestId: string,
+    offerId: string,
+    quantity: number,
+  ) => {
+    const result = onCreateMatch(requestId, offerId, quantity);
+    if (!result.ok) {
+      setMatchErrors(result.errors);
+      return;
+    }
+    setMatchErrors([]);
+    navigate(`/matches/${result.match.id}`);
   };
 
   return (
@@ -86,6 +156,109 @@ export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
           </Link>
         }
       />
+
+      {matchErrors.length > 0 && !manualTarget && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+            <ul className="list-disc pl-4">
+              {matchErrors.map((err) => (
+                <li key={err}>{err}</li>
+              ))}
+            </ul>
+          </div>
+          <button
+            type="button"
+            aria-label="Tutup pesan error"
+            onClick={() => setMatchErrors([])}
+            className="text-red-700 hover:text-red-900"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Manual Match Panel */}
+      {manualTarget && (
+        <Card className="space-y-4 border-forest bg-sage/30">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-forest">
+                Ajukan Match Manual — {manualTarget.itemName}
+              </h2>
+              <p className="text-xs text-muted">
+                Target: {manualTarget.type === 'request' ? 'Request' : 'Offer'} oleh{' '}
+                {manualTarget.userName} ({manualTarget.region})
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Tutup panel Match Manual"
+              onClick={() => setManualTarget(null)}
+              className="rounded-lg p-1 text-muted hover:bg-surface hover:text-ink"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {matchErrors.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-900"
+            >
+              <ul className="list-disc pl-4">
+                {matchErrors.map((err) => (
+                  <li key={err}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {ownCounterpartOptions.length === 0 ? (
+            <div className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+              Anda belum memiliki {manualTarget.type === 'request' ? 'Offer' : 'Request'} aktif
+              untuk dicocokkan.{' '}
+              <Link
+                to={`/create?mode=${manualTarget.type === 'request' ? 'offer' : 'request'}`}
+                className="font-medium text-forest underline"
+              >
+                Buat {manualTarget.type === 'request' ? 'Offer' : 'Request'} sekarang
+              </Link>
+              .
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-[1fr_140px_auto] sm:items-end">
+              <Select
+                label={
+                  manualTarget.type === 'request'
+                    ? 'Pilih Offer Milik Anda'
+                    : 'Pilih Request Milik Anda'
+                }
+                value={selectedOwnListingId}
+                onChange={(e) => setSelectedOwnListingId(e.target.value)}
+                options={[
+                  { value: '', label: 'Pilih barang Anda...' },
+                  ...ownCounterpartOptions,
+                ]}
+              />
+              <Input
+                label="Jumlah"
+                type="number"
+                min={1}
+                step={1}
+                value={manualQty}
+                onChange={(e) => setManualQty(e.target.value)}
+              />
+              <Button type="button" variant="primary" onClick={handleManualSubmit}>
+                Ajukan Match
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Filter & Search Bar */}
       <Card className="space-y-4">
@@ -169,14 +342,21 @@ export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredListings.map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              actionLabel={item.type === 'request' ? 'Bantu Penuhi' : 'Ajukan Match'}
-              onAction={() => navigate('/matches/M-001')}
-            />
-          ))}
+          {filteredListings.map((item) => {
+            const isOwn = item.userId === activeUserId;
+            const canMatch = !isOwn && item.status !== 'Fulfilled' && item.remainingQuantity > 0;
+
+            return (
+              <ItemCard
+                key={item.id}
+                item={item}
+                actionLabel={
+                  canMatch ? (item.type === 'request' ? 'Bantu Penuhi' : 'Ajukan Match') : undefined
+                }
+                onAction={canMatch ? () => openManualMatch(item) : undefined}
+              />
+            );
+          })}
         </div>
       )}
 
@@ -198,6 +378,8 @@ export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
                 SEED_USERS.find((u) => u.id === rec.request.userId)?.name ?? 'Warga AnthroLink';
               const donorName =
                 SEED_USERS.find((u) => u.id === rec.offer.userId)?.name ?? 'Warga AnthroLink';
+              const canInitiate =
+                rec.request.userId === activeUserId || rec.offer.userId === activeUserId;
 
               return (
                 <MatchRecommendationCard
@@ -205,6 +387,10 @@ export function ExplorePage({ requests, offers, matches }: ExplorePageProps) {
                   recommendation={rec}
                   recipientName={recipientName}
                   donorName={donorName}
+                  canInitiate={canInitiate}
+                  onProposeMatch={(qty) =>
+                    handleProposeFromRecommendation(rec.request.id, rec.offer.id, qty)
+                  }
                 />
               );
             })}

@@ -32,9 +32,12 @@ export interface Match {
   offerId: string;
   recipientId: string;
   donorId: string;
+  initiatedBy: string;
   quantity: number;
   status: MatchStatus;
   matchLabel: MatchLabel;
+  completedByRecipient: boolean;
+  completedByDonor: boolean;
   createdAt: string;
   updatedAt: string;
 }

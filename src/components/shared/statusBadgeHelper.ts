@@ -1,8 +1,8 @@
-import type { DemoMatchStatus } from '../../data/staticDemoData';
+import type { MatchStatus } from '../../types/anthrolink';
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'info' | 'danger';
 
-export function getMatchStatusVariant(status: DemoMatchStatus): BadgeVariant {
+export function getMatchStatusVariant(status: MatchStatus): BadgeVariant {
   switch (status) {
     case 'Completed':
     case 'Confirmed':

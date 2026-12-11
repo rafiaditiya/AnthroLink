@@ -1,7 +1,9 @@
 import { ArrowLeftRight } from 'lucide-react';
+import { useState } from 'react';
 import type { MatchLabel } from '../../types/anthrolink';
 import type { MatchRecommendation } from '../../utils/matching';
 import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 
 function getLabelVariant(label: MatchLabel) {
@@ -19,12 +21,16 @@ interface MatchRecommendationCardProps {
   recommendation: MatchRecommendation;
   recipientName: string;
   donorName: string;
+  canInitiate?: boolean;
+  onProposeMatch?: (quantity: number) => void;
 }
 
 export function MatchRecommendationCard({
   recommendation,
   recipientName,
   donorName,
+  canInitiate = false,
+  onProposeMatch,
 }: MatchRecommendationCardProps) {
   const {
     request,
@@ -35,6 +41,8 @@ export function MatchRecommendationCard({
     maxAllocatableQuantity,
     reasonSummary,
   } = recommendation;
+
+  const [quantity, setQuantity] = useState<number>(maxAllocatableQuantity);
 
   return (
     <Card className="space-y-3 bg-surface">
@@ -70,7 +78,33 @@ export function MatchRecommendationCard({
         </div>
       </div>
 
-      <p className="text-xs text-muted">{reasonSummary}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p className="text-xs text-muted">{reasonSummary}</p>
+        {canInitiate && onProposeMatch && (
+          <div className="flex items-center gap-2">
+            <label className="sr-only" htmlFor={`qty-${request.id}-${offer.id}`}>
+              Jumlah alokasi
+            </label>
+            <input
+              id={`qty-${request.id}-${offer.id}`}
+              type="number"
+              min={1}
+              max={maxAllocatableQuantity}
+              value={quantity}
+              onChange={(e) => setQuantity(Number(e.target.value))}
+              className="w-16 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-forest focus:outline-none"
+            />
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => onProposeMatch(quantity)}
+            >
+              Ajukan Match
+            </Button>
+          </div>
+        )}
+      </div>
     </Card>
   );
 }

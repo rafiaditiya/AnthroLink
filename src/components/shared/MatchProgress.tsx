@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
-import type { DemoMatchStatus } from '../../data/staticDemoData';
+import type { MatchStatus } from '../../types/anthrolink';
 
-const LIFECYCLE_STEPS: DemoMatchStatus[] = [
+const LIFECYCLE_STEPS: MatchStatus[] = [
   'Awaiting Confirmation',
   'Confirmed',
   'Handover',
@@ -9,7 +9,7 @@ const LIFECYCLE_STEPS: DemoMatchStatus[] = [
 ];
 
 interface MatchProgressProps {
-  status: DemoMatchStatus;
+  status: MatchStatus;
 }
 
 export function MatchProgress({ status }: MatchProgressProps) {
